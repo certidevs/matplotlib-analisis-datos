@@ -1,18 +1,27 @@
 # Entorno y metadatos de uv
 .venv/
-python-latest.txt
+
+# Claves: nunca se suben
+.env
 
 # Datos descargados: no se suben, se bajan con datos/descargar.py
 datos/*.zip
 datos/LEEME.txt
 *.csv
 
-# Ficheros que generan los cuadernos y los scripts
+# Ficheros que generan los cuadernos, los scripts y las prácticas
 salidas/
+salida/
 *.png
 *.jpg
+*.jpeg
 *.pdf
+*.svg
+*.gif
+*.mp4
+*.html
 *.log
+*.mplstyle
 informes/
 
 # Python
@@ -28,5 +37,3 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
-# Archivo de estilo generado por el cuaderno de estilo y exportación
-*.mplstyle

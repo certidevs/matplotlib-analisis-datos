@@ -14,6 +14,9 @@ jobs:
       - name: Instalar uv
         uses: astral-sh/setup-uv@v6
 
+      - name: Instalar FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: Instalar las bibliotecas
         run: uv sync --group comprobacion
 
@@ -24,12 +27,22 @@ jobs:
         run: |
           while IFS= read -r script; do
             # Las prácticas se rellenan a mano: se comprueba que compilan y se
-            # ejecuta su solución, en soluciones/.
-            case "$script" in */practica.py|*/practica_[0-9].py) uv run python -m py_compile "$script"; continue ;; esac
+            # ejecuta su solución, en soluciones/. Las pruebas se pasan aparte y
+            # los dos ficheros que necesitan algo instalado también se quedan en
+            # la comprobación de que compilan.
+            case "$script" in
+              */practica.py|*/practica_[0-9].py|*/pruebas/*.py|*/app_streamlit.py|*/latex_externo.py)
+                uv run python -m py_compile "$script"
+                continue
+                ;;
+            esac
             echo "::group::$script"
             uv run python "$script"
             echo "::endgroup::"
           done < <(find . -name '*.py' -not -path './.venv/*' | sort)
+
+      - name: Pasar las pruebas de las plantillas
+        run: uv run pytest 03-personalizacion/plantillas/pruebas 07-integraciones-produccion/plantillas/pruebas -q
 
       - name: Ejecutar los cuadernos
         run: |
@@ -38,6 +51,27 @@ jobs:
             uv run jupyter nbconvert --to notebook --execute --stdout "$cuaderno" > /dev/null
             echo "::endgroup::"
           done < <(find . -name '*.ipynb' -not -path './.venv/*' -not -path '*/.ipynb_checkpoints/*' | sort)
+
+      - name: Comprobar los enlaces de los README
+        run: |
+          uv run python - <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          enlaces = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+          roto = []
+          for readme in sorted(Path(".").glob("**/README.md")):
+              if ".venv" in readme.parts:
+                  continue
+              for destino in enlaces.findall(readme.read_text(encoding="utf-8")):
+                  if destino.startswith(("http://", "https://", "#")):
+                      continue
+                  if not (readme.parent / destino.split("#")[0]).exists():
+                      roto.append(f"{readme}: {destino}")
+          for linea in roto:
+              print(linea)
+          sys.exit(1 if roto else 0)
+          PY
 
       - name: Comprobar que se generaron las figuras
         run: |
